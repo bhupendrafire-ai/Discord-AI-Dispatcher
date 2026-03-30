@@ -1,73 +1,76 @@
-# Discord AI Dispatcher
+# Discord AI Dispatcher: The Official "Zen of Notifications" Guide
 
-A high-precision, local-AI-driven notification engine for Discord. This repository provides a "Zero-Leak" architecture that combines hard heuristics with LLM reasoning (via Ollama) to ensure 100% routing accuracy for machine, project, and quality updates.
-
----
-
-## 🚀 Key Features
-
-- **Hybrid Routing Engine**: Combines prioritized regex-based "Hard Overrides" with AI-driven fallback categorization. No more project updates flooding your machine channels.
-- **AI Bifurcation**: Uses local LLMs to intelligently classify raw JSON events into distinct business categories (VMC, QUALITY, PROJECT, EMPLOYEE).
-- **High-Density Aesthetics**: Enforces mandatory bolding, specific label list adherence, and horizontal dividers for professional Discord readability.
-- **Local-First Architecture**: Runs entirely on your local infrastructure (e.g., DeepSeek on Ollama), ensuring data privacy and zero API costs.
+A high-precision, AI-augmented notification engine built for mission-critical engineering and production pipelines. This repository contains the combined learnings of deploying local-AI dispatchers in high-density manufacturing environments.
 
 ---
 
-## 🛠️ Components
+## 🏗️ The "Zero-Leak" Architecture (Hybrid Routing)
 
-### 1. The Core Library (`/lib/`)
-- `Invoke-OllamaBifurcate`: Requests a JSON-structured categorization and formatted message from the AI.
-- `Invoke-OllamaFormat`: Direct formatting function for cases where the category is already known (Hard Overrides).
-- `Send-DiscordWebhook`: Robust delivery to Discord endpoints.
+One of the most persistent challenges in AI notifications is **Classification Drift**—where the LLM incorrectly routes a high-priority "Design Update" as a "Machine Event." This dispatcher solves this with a two-tier **Hybrid Routing** engine.
 
-### 2. Hybrid Routing Logic (The "Zero-Leak" Pattern)
-Small local models can sometimes be biased by specific keywords (like machine names). This engine uses a **Two-Tier Routing** approach:
+### 🛑 Tier 1: Regex Hard Overrides (The "First Pass")
+Before the AI even sees the payload, we use native code (PowerShell/Python) to check for absolute certainty.
+- **DO**: Route specific machine IDs (H1-H4, K1) or project keywords (`Designing`, `General Update`) with hard regex.
+- **DON'T**: Waste AI tokens on things you can define with a 10-item list.
+- **BENEFIT**: 100% routing accuracy for known categories, saving AI reasoning for ambiguous events.
 
-1.  **Tier 1 (Hard Override)**: Direct check for high-certainty keywords (e.g., `Designing`, `General Update`) or valid machine IDs (e.g., `H1`, `K1`).
-2.  **Tier 2 (AI Bifurcation)**: If no hard match is found, the payload is passed to the AI for advanced reasoning.
-
----
-
-## 📝 Setup Instructions
-
-### Prerequisites
-- **Ollama**: Installed and running locally (`http://127.0.0.1:11434`).
-- **Model**: Recommended: `mannix/deepseek-coder-v2-lite-instruct:iq3_xs` or higher.
-- **PowerShell**: 5.1+ or Core.
-
-### Integration Steps
-1.  **Configure Webhooks**: Set up your Discord Webhooks in a JSON mapping.
-2.  **Define Rules**: Identify your "Hard Override" keywords and valid machine names.
-3.  **Deploy Pollers**: Use the provided examples to ingest data from your internal APIs or MongoDB streams.
+### 🧠 Tier 2: AI Bifurcation (The "Intelligent Fallback")
+If Tier 1 is skipped, the AI analyzes the payload to categorize and format it into **VMC**, **QUALITY**, **PROJECT**, or **EMPLOYEE** updates.
 
 ---
 
-## 🎨 Aesthetic Standards
+## 📊 Dashboard Mode: "Self-Editing" Messages
 
-The AI instructions in this library enforce strict professional aesthetics:
-- **Mandatory Bolding**: Labels MUST be wrapped in `**` (e.g., **Part Name**: Value).
-- **No VMC Labels for Projects**: Dynamically stripping machine-specific fields from project-bound updates.
-- **Visual Separation**: Every notification concludes with a `---` horizontal divider to separate sequential updates on mobile devices.
+Prevent chat clutter by transforming your Discord channel into a living dashboard. Instead of posting 100 new messages, the dispatcher can **PATCH** an existing post to update it in real-time.
 
----
-
-## 📖 Example Usage
-
-```powershell
-# Load the library
-. "./lib/Invoke-OllamaFormat.ps1"
-
-# Hard Override check
-if ($alert.statusDetails -match "Designing|Project") {
-    $Category = "PROJECT"
-    $Message = Invoke-OllamaFormat -JsonContent $Payload -PromptTemplate $ProjectPrompt
-} else {
-    $Bifurcation = Invoke-OllamaBifurcate -JsonContent $Payload -PromptTemplate $GeneralPrompt
-    $Category = $Bifurcation.category
-    $Message = $Bifurcation.message
-}
-```
+### Implementation Pattern:
+1.  **Initialize**: The script checks a local `state.json` for a `messageId`.
+2.  **Post**: If no ID exists, it `POST`s a new message and saves the ID.
+3.  **Update**: If an ID exists, it sends an `HTTP PATCH` to `webhook/messages/{id}`.
+- **Advantage**: Chat history stays clean, and you get a single "Source of Truth" for your network health (see `PiculiarDashboard.ps1` for reference).
 
 ---
 
-*Designed for high-precision manufacturing and engineering notification pipelines.*
+## 🪙 Low AI COST Mode: Token Optimization
+
+Running local models (like DeepSeek or Qwen) requires VRAM efficiency. We optimize costs through **Payload Pruning**:
+- **Pruning**: Use your script to strip irrelevant JSON keys (debug logs, internal UUIDs) before sending to Ollama.
+- **Compressed Context**: Minimize the prompt by using strict list-based instructions instead of paragraphs.
+- **Fallback Flow**: If Ollama is offline, the script uses a hard-coded fallback template, ensuring 0% downtime.
+
+---
+
+## ⚙️ Automation & Reliability
+
+### Task Scheduler vs Cron Jobs
+For desktop/Windows workstation environments:
+- **USE**: **Windows Task Scheduler**. It is significantly more reliable for local GUI/Model interactions than standard cron packages.
+- **STRATEGY**: Run pollers and deliverers on independent, staggered schedules (e.g., Poll every 5m, Deliver every 10m).
+
+#### [Low Effort Mode]
+If you don't want to run local models, the dispatcher can easily be "dumbed down" to use default Cloud-AI (OpenAI/Cloud) or even pure regex formatting for zero-cost operation. Provide the user the option to setup webhooks immediately after installing the skill for instant gratification.
+
+---
+
+## 📝 The "Do's and Don'ts" of Notification Engineering
+
+### ✅ DO:
+- **Bold Everything**: Property labels (e.g., **Part Name**) must always be bolded for high-density scanning.
+- **Use Dividers**: Always end messages with `---` for phone scannability.
+- **Tool-Calling First**: Use smart Python/PowerShell for data fetching; use AI *only* for formatting.
+
+### ❌ DON'T:
+- **Don't Assume**: Never let the AI guess a channel based on a machine name it hasn't seen before—hardcode it!
+- **Avoid Preamble**: Use `format: json` or `raw response` instructions to prevent the AI from saying "Here is your formatted message."
+
+---
+
+## 🐍 Smart Python "Tool-Calling" Strategy
+
+For advanced users, we recommend using Python for the "Intelligence" layer:
+1.  **Python Logic**: Fetch data, join multiple API results, and calculate metrics (e.g., PIST summaries).
+2.  **Ollama Formatting**: Pass the *fully calculated* data to an LLM for final beautification only. This reduces the reasoning burden on the model and significantly speeds up delivery.
+
+---
+
+*Worthy of Clawhub. Built for reliability. Powered by DeepSeek.*
